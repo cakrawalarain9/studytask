@@ -256,10 +256,10 @@
                     <div class="field">
                         <label for="status">Status</label>
                         <select name="status" id="status" required>
-                            @foreach(['Pending', 'Completed'] as $status)
+                            @foreach(['Pending', 'Progress', 'Completed'] as $status)
                                 <option value="{{ $status }}"
                                     {{ old('status', $task->status) == $status ? 'selected' : '' }}>
-                                    {{ $status }}
+                                    {{ ['Pending' => 'Belum Mulai', 'Progress' => 'Sedang Dikerjakan', 'Completed' => 'Selesai'][$status] }}
                                 </option>
                             @endforeach
                         </select>
