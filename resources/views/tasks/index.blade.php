@@ -399,14 +399,27 @@
                 <h1>To Do List Management</h1>
             </div>
 
-            <a href="{{ route('tasks.create') }}" class="btn primary-btn">
-                <span aria-hidden="true">+</span> Tambah Task
-            </a>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="color:var(--muted); font-size:13px;">{{ auth()->user()->name }}</span>
+                <a href="{{ route('tasks.create') }}" class="btn primary-btn">
+                    <span aria-hidden="true">+</span> Tambah Task
+                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="btn reset-btn">Logout</button>
+                </form>
+            </div>
 
         </div>
     </header>
 
     <main class="container">
+
+        @if (session('success'))
+            <div style="margin-bottom:18px; padding:12px 14px; border-radius:9px; background:#e5f5ea; color:#216d45; border:1px solid #bfe3ca;">
+                {{ session('success') }}
+            </div>
+        @endif
 
         {{-- PENCARIAN & FILTER --}}
         <form method="GET" action="{{ route('tasks.index') }}" class="search-filter">
@@ -573,6 +586,14 @@
                                                class="action-btn edit-btn">
                                                 Edit
                                             </a>
+
+                                            <form action="{{ route('tasks.toggle-status', $task->id) }}" method="POST">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="action-btn">
+                                                    {{ $task->status === 'Completed' ? 'Buka lagi' : 'Selesai' }}
+                                                </button>
+                                            </form>
 
                                             <form action="{{ route('tasks.destroy', $task->id) }}"
                                                   method="POST"

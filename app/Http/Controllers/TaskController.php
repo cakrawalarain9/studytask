@@ -58,24 +58,20 @@ class TaskController extends Controller
      */
     public function store(Request $request)
     {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'priority' => ['required', 'in:Low,Medium,High'],
+            'deadline' => ['required', 'date'],
+        ]);
+
         Task::create([
             'user_id' => auth()->id(),
-            'title' => $request->title,
-            'description' => $request->description,
-            'priority' => $request->priority,
-            'deadline' => $request->deadline,
+            ...$validated,
             'status' => 'Pending',
         ]);
 
-        return redirect()->route('tasks.index');
-    }
-
-    /**
-     * Menampilkan detail task.
-     */
-    public function show(Task $task)
-    {
-        return view('tasks.show', compact('task'));
+        return redirect()->route('tasks.index')->with('success', 'Task berhasil ditambahkan.');
     }
 
     /**
@@ -83,6 +79,8 @@ class TaskController extends Controller
      */
     public function edit(Task $task)
     {
+        $this->authorizeOwner($task);
+
         return view('tasks.edit', compact('task'));
     }
 
@@ -91,15 +89,19 @@ class TaskController extends Controller
      */
     public function update(Request $request, Task $task)
     {
-        $task->update([
-            'title' => $request->title,
-            'description' => $request->description,
-            'priority' => $request->priority,
-            'deadline' => $request->deadline,
-            'status' => $request->status,
+        $this->authorizeOwner($task);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'priority' => ['required', 'in:Low,Medium,High'],
+            'deadline' => ['required', 'date'],
+            'status' => ['required', 'in:Pending,Progress,Completed'],
         ]);
 
-        return redirect()->route('tasks.index');
+        $task->update($validated);
+
+        return redirect()->route('tasks.index')->with('success', 'Task berhasil diperbarui.');
     }
 
     /**
@@ -107,8 +109,26 @@ class TaskController extends Controller
      */
     public function destroy(Task $task)
     {
+        $this->authorizeOwner($task);
+
         $task->delete();
 
-        return redirect()->route('tasks.index');
+        return redirect()->route('tasks.index')->with('success', 'Task berhasil dihapus.');
+    }
+
+    public function toggleStatus(Task $task)
+    {
+        $this->authorizeOwner($task);
+
+        $task->update([
+            'status' => $task->status === 'Completed' ? 'Pending' : 'Completed',
+        ]);
+
+        return redirect()->route('tasks.index')->with('success', 'Status task berhasil diperbarui.');
+    }
+
+    private function authorizeOwner(Task $task): void
+    {
+        abort_unless($task->user_id === auth()->id(), 403);
     }
 }
